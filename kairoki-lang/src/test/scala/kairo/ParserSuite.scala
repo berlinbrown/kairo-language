@@ -18,3 +18,26 @@ class ParserSuite extends munit.FunSuite:
   test("requires a term after addition") {
     assertEquals(Parser.parse("3 +"), Left("1:4: expected an integer or variable"))
   }
+
+  test("allows semicolon and newline separators between declarations") {
+    assertEquals(
+      Parser.parse("let x=1; let y=x+2\n y;").map(_.statements.size),
+      Right(3)
+    )
+  }
+
+  test("reports malformed declaration components") {
+    assertEquals(Parser.parse("let 123=4"), Left("1:5: expected a variable name"))
+    assertEquals(Parser.parse("let x 3"), Left("1:7: expected '='"))
+    assertEquals(Parser.parse("let x="), Left("1:7: expected an integer or variable"))
+  }
+
+  test("distinguishes an isolated identifier from the reserved word") {
+    val result = Parser.parse("let1")
+    assert(result.isRight)
+    result.foreach(program =>
+      assertEquals(program.statements, Vector(
+        Statement.Evaluate(Expr.Variable(Token(TokenKind.Identifier, "let1", 1, 1)))
+      ))
+    )
+  }

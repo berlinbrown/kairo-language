@@ -30,3 +30,30 @@ class InterpreterSuite extends munit.FunSuite:
     assertEquals(Interpreter.run("\n;"), Right(Vector.empty[BigInt]))
     assertEquals(Interpreter.run("let x=3"), Right(Vector.empty[BigInt]))
   }
+
+  test("does not leak bindings from a submission that fails") {
+    val session = new Interpreter.Session
+    assertEquals(session.run("let x=3"), Right(Vector.empty[BigInt]))
+    assertEquals(session.run("let y=x+2; missing"), Left("1:12: undefined variable 'missing'"))
+    assertEquals(session.run("y"), Left("1:1: undefined variable 'y'"))
+    assertEquals(session.run("x"), Right(Vector(BigInt(3))))
+  }
+
+  test("variable names are case-sensitive and underscores are identifiers") {
+    assertEquals(Interpreter.run("let x=1\nlet X=2\nlet _ok=x+X\n_ok;"),
+      Right(Vector(BigInt(3))))
+  }
+
+  test("evaluates declarations before later statements in source order") {
+    assertEquals(
+      Interpreter.run("let x=1\nlet y=x+2\nx+y; y+x"),
+      Right(Vector(BigInt(4), BigInt(4)))
+    )
+  }
+
+  test("reports a declaration before evaluating later statements") {
+    assertEquals(
+      Interpreter.run("let x=1; let x=2; x"),
+      Left("1:14: variable 'x' is already defined")
+    )
+  }

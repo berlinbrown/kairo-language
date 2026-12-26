@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 Berlin Brown. All rights reserved.
+ * Kairoki language - See License.md.
+ */
 package kairo
 
 object Interpreter:
